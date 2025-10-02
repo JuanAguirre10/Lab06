@@ -1,0 +1,49 @@
+:root {
+    --primary-color: #4CAF50;
+    --secondary-color: #2196F3;
+    --danger-color: #f44336;
+    --success-color: #4CAF50;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f5f5f5;
+}
+
+.quiz-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.quiz-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+}
+
+.choice-btn {
+    text-align: left;
+    margin: 10px 0;
+    padding: 15px;
+    border: 2px solid #ddd;
+    background: white;
+    transition: all 0.3s;
+}
+
+.choice-btn:hover {
+    border-color: var(--primary-color);
+    background-color: #f0f0f0;
+}
+
+.choice-btn.selected {
+    border-color: var(--primary-color);
+    background-color: #e8f5e9;
+}
+
+.grade-badge {
+    font-size: 3rem;
+    font-weight: bold;
+}
+
+.progress-custom {
+    height: 30px;
+    font-size: 1rem;
+}

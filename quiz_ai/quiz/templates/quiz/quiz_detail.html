@@ -1,0 +1,183 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}{{ quiz.title }} - Quiz AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h3 class="mb-0"><i class="bi bi-clipboard-check"></i> {{ quiz.title }}</h3>
+            </div>
+            <div class="card-body">
+                <p class="lead">{{ quiz.description }}</p>
+                
+                <div class="alert alert-info">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <i class="bi bi-question-circle fs-3"></i>
+                            <p class="mb-0"><strong>{{ quiz.questions_count }}</strong> Preguntas</p>
+                        </div>
+                        <div class="col-md-4">
+                            <i class="bi bi-clock fs-3"></i>
+                            <p class="mb-0"><strong>{{ quiz.duration_minutes }}</strong> Minutos</p>
+                        </div>
+                        <div class="col-md-4">
+                            <i class="bi bi-tag fs-3"></i>
+                            <p class="mb-0"><strong>{{ quiz.category }}</strong></p>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="quizForm">
+                    {% for question in questions %}
+                    <div class="question-block mb-4 p-3 border rounded">
+                        <h5 class="mb-3">{{ forloop.counter }}. {{ question.text }}</h5>
+                        
+                        {% for choice in question.choices.all %}
+                        <button type="button" 
+                                class="btn choice-btn w-100" 
+                                data-question="{{ question.id }}"
+                                data-choice="{{ choice.id }}">
+                            {{ choice.text }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-success btn-lg w-100 mt-4">
+                        <i class="bi bi-check-circle"></i> Enviar Respuestas
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de resultados -->
+<div class="modal fade" id="resultsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Resultados del Quiz</h5>
+            </div>
+            <div class="modal-body" id="resultsContent">
+                <!-- Los resultados se cargarán aquí -->
+            </div>
+            <div class="modal-footer">
+                <a href="{% url 'quiz_home' %}" class="btn btn-primary">Volver al inicio</a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const selectedAnswers = {};
+
+// Manejar selección de respuestas
+document.querySelectorAll('.choice-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const questionId = this.dataset.question;
+        const choiceId = this.dataset.choice;
+        
+        // Remover selección previa de esta pregunta
+        document.querySelectorAll(`[data-question="${questionId}"]`).forEach(b => {
+            b.classList.remove('selected');
+        });
+        
+        // Marcar como seleccionado
+        this.classList.add('selected');
+        selectedAnswers[questionId] = choiceId;
+    });
+});
+
+// Enviar respuestas
+document.getElementById('quizForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    // Verificar que todas las preguntas tengan respuesta
+    const totalQuestions = {{ questions_count }};
+    const answeredQuestions = Object.keys(selectedAnswers).length;
+    
+    if (answeredQuestions < totalQuestions) {
+        alert(`Por favor responde todas las preguntas (${answeredQuestions}/${totalQuestions})`);
+        return;
+    }
+    
+    // Preparar datos
+    const answers = Object.entries(selectedAnswers).map(([qId, cId]) => ({
+        question_id: parseInt(qId),
+        choice_id: parseInt(cId)
+    }));
+    
+    try {
+        const response = await fetch('/api/quizzes/{{ quiz.id }}/validate/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ answers })
+        });
+        
+        const data = await response.json();
+        showResults(data);
+    } catch (error) {
+        alert('Error al enviar respuestas');
+        console.error(error);
+    }
+});
+
+function showResults(data) {
+    const gradeColors = {
+        'A': 'success',
+        'B': 'info',
+        'C': 'warning',
+        'D': 'warning',
+        'F': 'danger'
+    };
+    
+    const color = gradeColors[data.grade] || 'secondary';
+    
+    let html = `
+        <div class="text-center mb-4">
+            <div class="grade-badge text-${color}">${data.grade}</div>
+            <h3>${data.percentage}%</h3>
+            <p class="lead">${data.score} respuestas correctas</p>
+        </div>
+        
+        <div class="progress progress-custom mb-4">
+            <div class="progress-bar bg-${color}" style="width: ${data.percentage}%">
+                ${data.correct_answers} / ${data.total_questions}
+            </div>
+        </div>
+        
+        <h5 class="mb-3">Detalle de respuestas:</h5>
+    `;
+    
+    data.results.forEach((result, index) => {
+        const icon = result.is_correct ? 
+            '<i class="bi bi-check-circle-fill text-success"></i>' : 
+            '<i class="bi bi-x-circle-fill text-danger"></i>';
+        
+        html += `
+            <div class="card mb-2">
+                <div class="card-body">
+                    <h6>${icon} Pregunta ${index + 1}</h6>
+                    <p class="mb-1"><strong>${result.question_text}</strong></p>
+                    <p class="mb-0 ${result.is_correct ? 'text-success' : 'text-danger'}">
+                        Tu respuesta: ${result.choice_text}
+                    </p>
+                </div>
+            </div>
+        `;
+    });
+    
+    document.getElementById('resultsContent').innerHTML = html;
+    const modal = new bootstrap.Modal(document.getElementById('resultsModal'));
+    modal.show();
+}
+</script>
+{% endblock %}

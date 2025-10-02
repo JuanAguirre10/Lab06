@@ -8,6 +8,11 @@ class Quiz(models.Model):
     duration_minutes = models.IntegerField(default=30)
     created_by = models.ForeignKey(User, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name_plural = "quizzes"
+        ordering = ['-created_at']
     
     def __str__(self): 
         return self.title
@@ -26,4 +31,4 @@ class Choice(models.Model):
     is_correct = models.BooleanField(default=False)
     
     def __str__(self):
-        return f"{'✅' if self.is_correct else '❌'} {self.text}"
+        return f"{'Correcta' if self.is_correct else 'Incorrecta'}: {self.text}"

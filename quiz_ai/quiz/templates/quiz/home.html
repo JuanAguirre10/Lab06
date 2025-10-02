@@ -1,0 +1,47 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Inicio - Quiz AI{% endblock %}
+
+{% block content %}
+<div class="text-center mb-5">
+    <h1 class="display-4"><i class="bi bi-brain text-success"></i> Quiz AI</h1>
+    <p class="lead">Pon a prueba tus conocimientos</p>
+</div>
+
+<div class="row">
+    {% for quiz in quizzes %}
+    <div class="col-md-4 mb-4">
+        <div class="card quiz-card h-100">
+            <div class="card-body">
+                <h5 class="card-title">{{ quiz.title }}</h5>
+                <p class="card-text text-muted">{{ quiz.description|truncatewords:20 }}</p>
+                
+                <div class="mb-3">
+                    <span class="badge bg-primary">{{ quiz.category }}</span>
+                    <span class="badge bg-secondary">
+                        <i class="bi bi-clock"></i> {{ quiz.duration_minutes }} min
+                    </span>
+                    <span class="badge bg-info">
+                        <i class="bi bi-question-circle"></i> {{ quiz.questions_count }} preguntas
+                    </span>
+                </div>
+
+                <p class="text-muted small">
+                    <i class="bi bi-person"></i> Por {{ quiz.created_by }}
+                </p>
+            </div>
+            <div class="card-footer bg-white">
+                <a href="{% url 'quiz_detail' quiz.id %}" class="btn btn-success w-100">
+                    <i class="bi bi-play-circle"></i> Comenzar Quiz
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center">
+        <p class="lead text-muted">No hay quizzes disponibles</p>
+        <a href="/admin/quiz/quiz/add/" class="btn btn-primary">Crear primer quiz</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
